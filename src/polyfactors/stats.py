@@ -83,14 +83,19 @@ def filter_markets(P, cov, min_coverage=0.9, pmin=0.03, pmax=0.97, max_zero_frac
             reasons[j] = "flat"
             continue
         keep.append(j)
-        z = (d - d.mean()) / sd
         if winsor:
             # Prediction-market moves are jumpy. One shared jump (a resolution
             # scare, a liquidity event) can make two unrelated markets look
-            # correlated under plain Pearson, so clip at +-winsor sigma first.
-            z = np.clip(z, -winsor, winsor)
-            z = (z - z.mean()) / z.std(ddof=1)
-        cols.append(z)
+            # correlated under plain Pearson. Scale by a robust spread (MAD,
+            # which the jump itself can't inflate) and clip at +-winsor.
+            med = np.median(d)
+            scale = 1.4826 * np.median(np.abs(d - med))
+            if scale < 1e-12:
+                scale = 1.2533 * np.abs(d - med).mean()
+            z = np.clip((d - med) / scale, -winsor, winsor)
+        else:
+            z = d
+        cols.append((z - z.mean()) / z.std(ddof=1))
     X = np.column_stack(cols) if cols else np.zeros((D.shape[0], 0))
     return Filtered(np.array(keep, int), X, reasons)
 
