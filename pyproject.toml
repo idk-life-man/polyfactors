@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "polyfactors"
+version = "0.1.0"
+description = "The correlation structure of Polymarket: factors, clusters, links, and loadings for polykelly"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Akshit Nayyar" }]
+dependencies = ["numpy>=1.24", "scipy>=1.10", "networkx>=3.0"]
+keywords = ["polymarket", "prediction-markets", "correlation", "random-matrix-theory", "factor-model", "kelly"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+polyfactors = "polyfactors.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/polyfactors"]
