@@ -147,3 +147,16 @@ def test_map_renders():
            "token_id": f"t{i}"} for i in range(an.N)]
     page = render(build_scan(ms, X, an, {"days": 90, "bucket": "12h", "fdr": .05, "min_abs_r": .15}))
     assert page.startswith("<!DOCTYPE html>") and "vis.Network" in page
+
+
+def test_winsorizing_kills_single_shared_jump():
+    rng = np.random.default_rng(4)
+    T = 180
+    L = np.cumsum(rng.normal(0, .02, (T, 2)), axis=0)
+    L[90:] += 2.0  # one big simultaneous jump in two unrelated markets
+    P = 1 / (1 + np.exp(-L))
+    cov = np.ones(2)
+    raw = stats.filter_markets(P, cov, winsor=0)
+    rob = stats.filter_markets(P, cov)
+    assert stats.correlation(raw.X)[0, 1] > .5
+    assert abs(stats.correlation(rob.X)[0, 1]) < .2

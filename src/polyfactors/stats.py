@@ -10,7 +10,8 @@ Pipeline
    below the Marchenko-Pastur edge (1 + sqrt(N/T))^2, so only eigenvalues
    above it count as real factors.
 4. Link graph: every pair gets a Fisher-z test; edges are kept under
-   Benjamini-Hochberg false discovery rate control, not a raw threshold.
+   Benjamini-Hochberg false discovery rate control plus an effect-size floor.
+   Increments are winsorized first so single coincident jumps don't fake links.
 5. Clusters: Louvain communities on the link graph, weighted by |r|.
 6. Loadings: a one-factor model per cluster (iterated principal-axis
    factoring), which is exactly the input polykelly's copula wants.
@@ -61,7 +62,8 @@ class Filtered:
     reasons: dict = field(default_factory=dict)
 
 
-def filter_markets(P, cov, min_coverage=0.9, pmin=0.03, pmax=0.97, max_zero_frac=0.7) -> Filtered:
+def filter_markets(P, cov, min_coverage=0.9, pmin=0.03, pmax=0.97, max_zero_frac=0.7,
+                   winsor: float = 2.5) -> Filtered:
     D = logodds_increments(P)
     keep, reasons, cols = [], {}, []
     for j in range(P.shape[1]):
@@ -81,7 +83,14 @@ def filter_markets(P, cov, min_coverage=0.9, pmin=0.03, pmax=0.97, max_zero_frac
             reasons[j] = "flat"
             continue
         keep.append(j)
-        cols.append((d - d.mean()) / sd)
+        z = (d - d.mean()) / sd
+        if winsor:
+            # Prediction-market moves are jumpy. One shared jump (a resolution
+            # scare, a liquidity event) can make two unrelated markets look
+            # correlated under plain Pearson, so clip at +-winsor sigma first.
+            z = np.clip(z, -winsor, winsor)
+            z = (z - z.mean()) / z.std(ddof=1)
+        cols.append(z)
     X = np.column_stack(cols) if cols else np.zeros((D.shape[0], 0))
     return Filtered(np.array(keep, int), X, reasons)
 
@@ -223,7 +232,8 @@ class Analysis:
     cluster_strength: list[float]
 
 
-def analyze(X: np.ndarray, fdr: float = 0.05, min_abs_r: float = 0.15, seed: int = 7) -> Analysis:
+def analyze(X: np.ndarray, fdr: float = 0.05, min_abs_r: float = 0.25, seed: int = 7,
+            min_loading: float = 0.3) -> Analysis:
     T, N = X.shape
     if N < 3:
         raise ValueError("need at least 3 markets after filtering")
@@ -234,12 +244,22 @@ def analyze(X: np.ndarray, fdr: float = 0.05, min_abs_r: float = 0.15, seed: int
     sp = spectrum(R, T)
     L = links(R, T, fdr=fdr, min_abs_r=min_abs_r)
     cl = clusters(N, L, seed=seed)
-    loads, strength = {}, []
+    loads, strength, final = {}, [], []
     for c in cl:
         # within a cluster N is small relative to T, so the raw submatrix is
         # well conditioned; shrinking it would bias every loading toward 0
         b, share = one_factor(R[np.ix_(c, c)])
+        # members that barely load on their cluster's factor are treated as independent
+        keep = [i for i, v in zip(c, b) if abs(v) >= min_loading]
+        if len(keep) < 2:
+            continue
+        if len(keep) < len(c):
+            b, share = one_factor(R[np.ix_(keep, keep)])
+        final.append(keep)
         strength.append(share)
-        for node, v in zip(c, b):
+        for node, v in zip(keep, b):
             loads[node] = float(v)
-    return Analysis(N, T, delta, sp, R, L, cl, loads, strength)
+    final_order = sorted(range(len(final)), key=lambda k: (-len(final[k]), final[k][0]))
+    final = [final[k] for k in final_order]
+    strength = [strength[k] for k in final_order]
+    return Analysis(N, T, delta, sp, R, L, final, loads, strength)

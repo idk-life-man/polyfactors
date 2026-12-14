@@ -22,7 +22,7 @@ def main(argv=None) -> int:
     p.add_argument("--events", type=int, default=600, help="top N events by 24h volume")
     p.add_argument("--per-event", type=int, default=3)
     p.add_argument("--fdr", type=float, default=0.05)
-    p.add_argument("--min-r", type=float, default=0.15)
+    p.add_argument("--min-r", type=float, default=0.25)
     p.add_argument("--no-cache", action="store_true")
     p.add_argument("-o", "--out", default="scan.json")
     p = sub.add_parser("report"); p.add_argument("scan")

@@ -88,7 +88,7 @@ def build_scan(markets: list[dict], X: np.ndarray, an: stats.Analysis, meta: dic
 
 
 def run_scan(days: float = 90, bucket: str = "12h", events: int = 600, per_event: int = 3,
-             fdr: float = 0.05, min_abs_r: float = 0.15, get=data._get, cache=None, progress=None,
+             fdr: float = 0.05, min_abs_r: float = 0.25, get=data._get, cache=None, progress=None,
              now: float | None = None, workers: int = 8) -> dict:
     b = data.BUCKETS[bucket]
     universe = data.fetch_universe(events=events, per_event=per_event, get=get, now=now)
