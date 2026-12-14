@@ -10,7 +10,8 @@ import numpy as np
 from . import data, stats
 
 STOP = set("will the a an of in on by to be for and or is at as before after than with end 2025 2026 2027 2028".split())
-GENERIC_TAGS = {"", "All", "Politics", "World", "Featured", "Trending", "New", "Hide From New", "Recurring"}
+GENERIC_TAGS = {"", "All", "Politics", "World", "Featured", "Trending", "New", "Hide From New", "Recurring",
+                "Hit Price", "Crypto Prices", "Pre-Market", "Up or Down", "Weekly", "Monthly", "Yearly"}
 
 
 TEMPLATE = set("dip hit above below reach price win won wins leader out leave announce announced "
@@ -41,11 +42,11 @@ def similarity(a: str, b: str) -> float:
 
 
 def label_cluster(ms: list[dict]) -> str:
+    """Most common topic tag(s) across members, else the top market's question."""
     tags = Counter(t for m in ms for t in set(m["tags"]) if t not in GENERIC_TAGS)
-    if tags:
-        tag, n = tags.most_common(1)[0]
-        if n >= max(2, len(ms) // 2):
-            return tag
+    common = [(t, n) for t, n in tags.most_common(3) if n >= max(2, len(ms) // 4)]
+    if common:
+        return " + ".join(t for t, _ in common[:2])
     top = max(ms, key=lambda m: m["volume"])
     return top["question"][:60]
 

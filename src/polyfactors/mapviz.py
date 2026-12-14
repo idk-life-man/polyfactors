@@ -39,8 +39,8 @@ def render(scan: dict, title: str = "polyfactors: what moves together on Polymar
 <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
 <style>
 html,body{{margin:0;height:100%;background:#111;color:#efefef;font:14px system-ui,sans-serif}}
-#net{{position:absolute;inset:0}}
-#panel{{position:absolute;top:16px;left:16px;max-width:330px;background:rgba(25,25,25,.92);padding:14px 16px;border-radius:10px;line-height:1.5}}
+#net{{position:absolute;top:0;bottom:0;left:360px;right:0}}
+#panel{{position:absolute;top:16px;left:16px;width:310px;background:rgba(25,25,25,.92);padding:14px 16px;border-radius:10px;line-height:1.5}}
 h1{{font-size:17px;margin:0 0 8px}} .c{{font-size:12.5px;color:#cfcfcf}} .c span{{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}}
 .c em{{color:#8a8a8a;font-style:normal}} .k{{font-size:12px;color:#9c9c9c;margin-top:8px}}
 </style></head><body><div id="net"></div>
