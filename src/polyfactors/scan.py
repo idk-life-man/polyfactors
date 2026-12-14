@@ -13,11 +13,29 @@ STOP = set("will the a an of in on by to be for and or is at as before after tha
 GENERIC_TAGS = {"", "All", "Politics", "World", "Featured", "Trending", "New", "Hide From New", "Recurring"}
 
 
+TEMPLATE = set("dip hit above below reach price win won wins leader out leave announce announced "
+               "december january june march yes no top 1st".split())
+
+
+MONTHS = set("january february march april may june july august september october november december".split())
+
+
 def _words(q: str) -> set[str]:
-    return {w for w in re.findall(r"[a-z0-9$]+", q.lower()) if w not in STOP}
+    return {w for w in re.findall(r"[a-z0-9$]+", q.lower()) if w not in STOP and w not in TEMPLATE}
+
+
+def _names(q: str) -> set[str]:
+    """Capitalized words after the first word: a cheap proper-noun detector."""
+    toks = re.findall(r"[A-Za-z][A-Za-z'.-]+", q)
+    return {t.lower() for t in toks[1:] if t[0].isupper() and t.lower() not in STOP | TEMPLATE | MONTHS}
 
 
 def similarity(a: str, b: str) -> float:
+    """Word overlap between two questions, but only if they name the same
+    subject (share a proper noun). Template words like 'dip', 'by', 'win'
+    don't count, so 'Will BTC dip to X' and 'Will ETH dip to Y' score 0."""
+    if not _names(a) & _names(b):
+        return 0.0
     wa, wb = _words(a), _words(b)
     return len(wa & wb) / max(len(wa | wb), 1)
 
@@ -33,7 +51,7 @@ def label_cluster(ms: list[dict]) -> str:
 
 
 def build_scan(markets: list[dict], X: np.ndarray, an: stats.Analysis, meta: dict,
-               dropped: dict | None = None, dup_min_r: float = 0.4, dup_min_sim: float = 0.35) -> dict:
+               dropped: dict | None = None, dup_min_r: float = 0.3, dup_min_sim: float = 0.25) -> dict:
     N = an.N
     sp = an.spectrum
     factors = []

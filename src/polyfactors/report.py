@@ -30,7 +30,7 @@ def format_report(scan: dict, top_clusters: int = 10, top_links: int = 12) -> st
         L.append(f"  {l['r']:+.2f}  {_q(scan, l['a'], 42)}  <>  {_q(scan, l['b'], 42)}")
     if scan["duplicates"]:
         L.append("")
-        L.append("LIKELY DUPLICATE MARKETS (same question, different events)")
+        L.append("SAME SUBJECT, DIFFERENT EVENTS (check the prices are consistent)")
         for d in scan["duplicates"][:10]:
             L.append(f"  r {d['r']:+.2f}  {d['price_a']:.0%} vs {d['price_b']:.0%}  "
                      f"{_q(scan, d['a'], 40)}  <>  {_q(scan, d['b'], 40)}")

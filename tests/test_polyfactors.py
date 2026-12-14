@@ -83,6 +83,8 @@ def test_similarity():
     assert similarity("Pete Hegseth out as Secretary of Defense by Dec 31?",
                       "Will Pete Hegseth leave the Trump administration by Dec 31?") > .35
     assert similarity("Will Bitcoin dip to $35,000?", "Will the Fed cut rates in January?") < .3
+    assert similarity("Will Hyperliquid dip to $50 by December 31, 2026?",
+                      "Will Zcash dip to $600 by December 31, 2026?") == 0
 
 
 # ------------------------------------------------------------- end to end on a fake API
